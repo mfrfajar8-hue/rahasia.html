@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Untuk Kamu</title>
+
+<style>
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:#f6dede;
+  font-family:Arial, sans-serif;
+  overflow:hidden;
+}
+
+/* ENVELOPE */
+.envelope{
+  position:relative;
+  width:220px;
+  height:140px;
+  background:#f4978e;
+  border-radius:6px;
+  cursor:pointer;
+  z-index:5;
+}
+
+/* flap */
+.flap{
+  position:absolute;
+  top:0;
+  left:0;
+  width:0;
+  height:0;
+  border-left:110px solid transparent;
+  border-right:110px solid transparent;
+  border-top:70px solid #e07a7a;
+  transform-origin:top;
+  transition:0.6s;
+  z-index:3;
+}
+
+/* letter */
+.letter{
+  position:absolute;
+  width:180px;
+  height:110px;
+  background:white;
+  left:20px;
+  top:20px;
+  border-radius:4px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:14px;
+  transition:0.6s;
+  z-index:1;
+  text-align:center;
+  padding:10px;
+  box-sizing:border-box;
+}
+
+.envelope.open .flap{
+  transform:rotateX(180deg);
+}
+
+.envelope.open .letter{
+  transform:translateY(-120px);
+}
+
+/* MESSAGE AREA */
+#content{
+  position:absolute;
+  top:58%;
+  text-align:center;
+  opacity:0;
+  transition:1s;
+  z-index:4;
+}
+
+.show{
+  opacity:1 !important;
+}
+
+/* FLOWER */
+.flower{
+  margin:10px auto;
+  width:60px;
+  height:60px;
+  position:relative;
+  animation:sway 3s infinite ease-in-out;
+}
+
+@keyframes sway{
+  0%{transform:rotate(0deg);}
+  50%{transform:rotate(4deg);}
+  100%{transform:rotate(0deg);}
+}
+
+.petal{
+  width:30px;
+  height:30px;
+  background:pink;
+  border-radius:50%;
+  position:absolute;
+}
+
+.petal:nth-child(1){top:0;left:15px;}
+.petal:nth-child(2){top:15px;left:0;}
+.petal:nth-child(3){top:15px;left:30px;}
+.petal:nth-child(4){top:30px;left:15px;}
+
+.center{
+  width:30px;
+  height:30px;
+  background:yellow;
+  border-radius:50%;
+  position:absolute;
+  top:15px;
+  left:15px;
+}
+
+.message{
+  max-width:320px;
+  line-height:1.6;
+  color:#5a2a2a;
+  margin-top:10px;
+  background:rgba(255,255,255,0.6);
+  padding:14px 16px;
+  border-radius:12px;
+}
+
+/* =========================
+   LOVE + FIREWORK CANVAS
+========================= */
+#fx{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:2;
+}
+</style>
+</head>
+<body>
+
+<canvas id="fx"></canvas>
+
+<div class="envelope" onclick="openLetter()" id="env">
+  <div class="flap"></div>
+  <div class="letter">
+    Surat<br>Permintaan Maaf
+  </div>
+</div>
+
+<div id="content">
+  <div class="flower">
+    <div class="petal"></div>
+    <div class="petal"></div>
+    <div class="petal"></div>
+    <div class="petal"></div>
+    <div class="center"></div>
+  </div>
+
+  <div class="message">
+    <b>Hai kamu…</b><br><br>
+
+    Aku mau minta maaf ya.<br><br>
+
+    Semalam aku salah, aku begadang.<br>
+    Dan yang bikin aku makin ngerasa bersalah…<br>
+    aku sempet bilang mau tidur,<br>
+    padahal aku masih melek dan lanjut begadang.<br><br>
+
+    Aku tau itu bohong walaupun keliatannya kecil.<br>
+    Tapi aku nggak mau kamu ngerasa dibohongi<br>
+    atau ngerasa omongan kamu nggak aku hargai.<br><br>
+
+    Maafin aku ya.<br>
+    Aku janji bakal lebih jujur ke kamu.<br><br>
+
+    <b>— dari aku</b>
+  </div>
+</div>
+
+<script>
+/* =========================
+   CANVAS SETUP
+========================= */
+const canvas = document.getElementById("fx");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+/* =========================
+   PARTICLES
+========================= */
+let dots = [];
+let fireworks = [];
+let animRunning = false;
+
+function rand(min, max){
+  return Math.random() * (max - min) + min;
+}
+
+function heartPoints(cx, cy, scale, count){
+  // parametric heart
+  // x = 16 sin^3(t)
+  // y = 13 cos(t) - 5 cos(2t) - 2 cos(3t) - cos(4t)
+  let pts = [];
+  for(let i=0;i<count;i++){
+    let t = (i / count) * Math.PI * 2;
+    let x = 16 * Math.pow(Math.sin(t), 3);
+    let y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+
+    // invert y for canvas
+    pts.push({
+      x: cx + x * scale,
+      y: cy - y * scale
+    });
+  }
+  return pts;
+}
+
+function startLoveSequence(){
+  if(animRunning) return;
+  animRunning = true;
+
+  dots = [];
+  fireworks = [];
+
+  const cx = canvas.width/2;
+  const cy = canvas.height/2 - 40;
+
+  // target positions for dots to form a heart
+  const targets = heartPoints(cx, cy, 10, 220);
+
+  // create dots from bottom with random x
+  for(let i=0;i<targets.length;i++){
+    dots.push({
+      x: rand(0, canvas.width),
+      y: canvas.height + rand(20, 200),
+      vx: 0,
+      vy: 0,
+      tx: targets[i].x,
+      ty: targets[i].y,
+      phase: "rise",
+      life: 0
+    });
+  }
+
+  // after heart formed -> explode fireworks
+  setTimeout(()=>{
+    explodeFireworks(cx, cy);
+  }, 3200);
+}
+
+function explodeFireworks(x, y){
+  // create big firework burst
+  for(let i=0;i<220;i++){
+    const angle = (Math.PI * 2) * (i/220);
+    const speed = rand(2, 7);
+
+    fireworks.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      alpha: 1,
+      size: rand(1, 3)
+    });
+  }
+
+  // also scatter dots so it feels like "love exploded"
+  dots.forEach(d=>{
+    d.vx = rand(-4, 4);
+    d.vy = rand(-4, 4);
+    d.phase = "scatter";
+  });
+}
+
+/* =========================
+   ANIMATION LOOP
+========================= */
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // dots (the ".")
+  ctx.font = "16px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  dots.forEach(d=>{
+    // move toward target to form heart
+    if(d.phase === "rise"){
+      d.x += (d.tx - d.x) * 0.06;
+      d.y += (d.ty - d.y) * 0.06;
+
+      // once near target, stay
+      if(Math.abs(d.x - d.tx) < 1 && Math.abs(d.y - d.ty) < 1){
+        d.phase = "hold";
+      }
+    } else if(d.phase === "scatter"){
+      d.x += d.vx;
+      d.y += d.vy;
+    }
+
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "#b13b6a";
+    ctx.fillText(".", d.x, d.y);
+  });
+
+  // fireworks
+  fireworks.forEach(f=>{
+    f.x += f.vx;
+    f.y += f.vy;
+    f.vy += 0.03; // gravity
+    f.alpha -= 0.012;
+
+    ctx.globalAlpha = Math.max(f.alpha, 0);
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.size, 0, Math.PI*2);
+    ctx.fillStyle = "#ff5ca8";
+    ctx.fill();
+  });
+
+  // cleanup
+  fireworks = fireworks.filter(f=>f.alpha > 0);
+  ctx.globalAlpha = 1;
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* =========================
+   OPEN LETTER
+========================= */
+function openLetter(){
+  const env = document.getElementById("env");
+  env.classList.add("open");
+
+  setTimeout(()=>{
+    document.getElementById("content").classList.add("show");
+  },800);
+
+  // start the love effect a bit after opening
+  setTimeout(()=>{
+    startLoveSequence();
+  }, 1200);
+}
+</script>
+
+</body>
+</html>
